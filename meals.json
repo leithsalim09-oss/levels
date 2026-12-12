@@ -1,3 +1,4 @@
 [
-  {"id":"sample-1","date":"2026-12-11","name":"Chicken, rice and broccoli","kcal":650,"pro":50}
+  {"id":"sample-1","date":"2026-12-11","name":"Chicken, rice and broccoli","kcal":650,"pro":50},
+  {"id":"m-20261212-1","date":"2026-12-12","name":"Chicken and tomato pepper sauce with rice","kcal":780,"pro":62}
 ]
