@@ -117,11 +117,11 @@ function repeats(){
 }
 function meal(){
  openWin('<div class="line"><h2>Saved meals</h2><a class="chatPlus" href="chatgpt://" aria-label="Open ChatGPT">+</a></div>'+
- (repeats()||'<p class="sub">No saved meals yet. Tap + to open ChatGPT.</p>')+
+ cloudRow()+(repeats()||'<p class="sub">No saved meals yet. Tap + to open ChatGPT.</p>')+
  '<div class="btns">'+btn('close','Done','','btn')+'</div>');
 }
 function vFuel(){
- return nutrition()+'<section><h2>Today’s meals</h2>'+ (day(today()).meals.map(m=>`<div class="line row"><div>${esc(m.name)}<br><small>${m.kcal} kcal · ${m.pro} g protein</small></div><button data-act="delMeal" data-id="${esc(m.id)}">Remove</button></div>`).join('')||'<p class="sub">Your first meal will appear here.</p>')+'</section>'+(recent().length?'<section><h2>Log again</h2>'+repeats()+'</section>':'');
+ return nutrition()+'<section>'+cloudRow()+'</section><section><h2>Today’s meals</h2>'+ (day(today()).meals.map(m=>`<div class="line row"><div>${esc(m.name)}<br><small>${m.kcal} kcal · ${m.pro} g protein</small></div><button data-act="delMeal" data-id="${esc(m.id)}">Remove</button></div>`).join('')||'<p class="sub">Your first meal will appear here.</p>')+'</section>'+(recent().length?'<section><h2>Log again</h2>'+repeats()+'</section>':'');
 }
 function vProg(){
  const keys=Array.from({length:7},(_,i)=>addDays(today(),i-6));
@@ -195,11 +195,14 @@ document.addEventListener('click',function(e){
   var el=e.target.closest("[data-act]");if(!el)return;
   var a=el.getAttribute("data-act"),k=el.getAttribute("data-k");
   switch(a){
+    case "cloud":cloud();break;
+    case "sync":syncMeals();break;
+    case "disconnect":disconnect();break;
     case "quick":day(today())[k]+=10;persist();render();break;
     case "meal":meal();break;
     case "repeat":{
       const m=recent().find(x=>x.id===k);
-      if(m)day(today()).meals.push({...m,id:uid(),t:Date.now()});
+      if(m)day(today()).meals.push({...m,cloud:false,id:uid(),t:Date.now()});
       persist();render();closeWin();break;
     }
     case"nav":tab=k;render();window.scrollTo(0,0);break;
@@ -217,7 +220,7 @@ document.addEventListener('click',function(e){
       S.t={pu:g("#s_pu",S.t.pu),sq:g("#s_sq",S.t.sq),kcal:R(g("#s_kcal",S.t.kcal)),pro:R(g("#s_pro",S.t.pro))};S.unit=$("#s_unit").value;persist();render();closeWin();break}
     case"backup":{var bl=new Blob([JSON.stringify(S)],{type:"application/json"}),an=document.createElement("a");an.href=URL.createObjectURL(bl);an.download="noon-backup-"+today()+".json";document.body.appendChild(an);an.click();an.remove();break}
     case"resetAsk":el.textContent="Tap again to erase everything";el.setAttribute("data-act","resetDo");break;
-    case"resetDo":{var keep=S.unit;S=fresh();S.unit=keep;persist();render();closeWin();break}
+    case"resetDo":{disconnect();var keep=S.unit;S=fresh();S.unit=keep;persist();render();closeWin();break}
   }
 });
 $("#ov").addEventListener("click",function(e){if(e.target.id==="ov")closeWin()});
@@ -225,21 +228,78 @@ document.addEventListener("change",function(e){
   if(e.target&&e.target.id==="restoreFile"){var rf=e.target.files&&e.target.files[0];if(rf){rf.text().then(function(t){var o=JSON.parse(t);if(!(o&&o.t&&o.days))throw 0;S=Object.assign(fresh(),o);S.t=Object.assign(fresh().t,S.t);clearImports();persist();render();closeWin();notify(["Backup restored."])}).catch(function(){notify(["That file could not be read as a backup."])})}}
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeWin()});
-/* meals posted in chat live in meals.json: [{id,date,name,kcal,pro}] */
-function syncMeals(){
-  return fetch("meals.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():[]}).then(function(list){
-    if(!Array.isArray(list))return;
-    var del=S.del||[],added=false;
-    list.forEach(function(m){
-      if(!m||!m.id||retired.has(m.id)||!m.date||del.indexOf(m.id)>-1)return;
-      var d=day(m.date);
-      if(d.meals.some(function(x){return x.id===m.id}))return;
-      d.meals.push({saved:true,id:String(m.id),t:Date.parse(m.date+"T12:00:00")||Date.now(),name:String(m.name||"Meal").slice(0,80),kcal:R(m.kcal),pro:R(m.pro)});
-      added=true;
-    });
-    if(added){persist();render()}
-  }).catch(function(){});
+const api='https://btuvocnueuewjiejfjvz.supabase.co',apikey='sb_publishable_98mYZ0xbpv6ltv2wmZygIg_M6dsnSSt',authKey='noon-session-v1';
+let syncing=false,statusText='';
+function session(){try{return JSON.parse(localStorage.getItem(authKey))}catch{return null}}
+function cloudRow(){
+ return '<div class="line row"><div><b>ChatGPT meals</b><br><small class="syncState">'+esc(statusText||(session()?'Connected':'Sign in with your Areté account'))+'</small></div>'+btn('cloud',session()?'Manage':'Connect','','quick')+'</div>';
 }
+function state(msg){
+ statusText=msg;
+ document.querySelectorAll('.syncState').forEach(x=>x.textContent=msg);
+}
+function cloud(){
+ openWin('<h2>ChatGPT meals</h2>'+(session()?
+ '<p class="syncState">'+esc(statusText)+'</p><p class="sub">In a chat with Areté enabled, ask “Log this to Noon”. Removing a meal hides it on this device.</p><div class="btns">'+btn('sync','Sync now','','btn pri')+btn('disconnect','Disconnect','','btn')+'</div>':
+ '<form id="noonLogin"><p class="sub">Use your Areté email and password. Meals sync privately to this browser. Workouts stay on this device.</p><label>Email<input class="inp" name="email" type="email" autocomplete="username" required></label><label>Password<input class="inp" name="password" type="password" autocomplete="current-password" required></label><p role="alert" id="loginError"></p><div class="btns"><button class="btn pri">Connect</button></div></form>')+
+ '<div class="btns">'+btn('close','Close','','btn')+'</div>');
+}
+async function login(type,data){
+ const r=await fetch(api+'/auth/v1/token?grant_type='+type,{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store'});
+ if(!r.ok)throw Error('Sign-in failed');
+ const b=await r.json();
+ if(!b.access_token||!b.refresh_token)throw Error();
+ const se={access:b.access_token,refresh:b.refresh_token,expires:Date.now()+b.expires_in*1000};
+ if(type==='refresh_token'&&session()?.refresh!==data.refresh_token)throw Error();
+ localStorage.setItem(authKey,JSON.stringify(se));
+ return se;
+}
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='noonLogin')return;
+ e.preventDefault();
+ const form=e.target,submit=form.querySelector('button');
+ submit.disabled=true;
+ try{
+  await login('password',Object.fromEntries(new FormData(form)));
+  closeWin();tab='fuel';render();syncMeals();
+ }catch{form.querySelector('#loginError').textContent='Could not connect. Check your Areté login and connection.'}
+ finally{submit.disabled=false}
+});
+function disconnect(){
+ const se=session();
+ localStorage.removeItem(authKey);
+ if(se)fetch(api+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey,Authorization:'Bearer '+se.access}}).catch(()=>{});
+ for(const d of Object.values(S.days))d.meals=d.meals.filter(m=>!m.cloud);
+ statusText='';persist();closeWin();render();
+}
+async function syncMeals(){
+ let se=session();
+ if(!se||syncing)return;
+ syncing=true;state('Syncing…');
+ try{
+  if(se.expires<Date.now()+60000)se=await login('refresh_token',{refresh_token:se.refresh});
+  let offset=0,added=false;
+  while(true){
+   const r=await fetch(api+'/rest/v1/noon_meals?select=id,date,name,kcal,pro,created_at&order=created_at.asc,id.asc&limit=200&offset='+offset,{headers:{apikey,Authorization:'Bearer '+se.access},cache:'no-store'});
+   if(!r.ok)throw Error();
+   const list=await r.json();
+   if(session()?.refresh!==se.refresh)return;
+   for(const m of list){
+    const id='noon-'+m.id,d=day(m.date);
+    if((S.del||[]).includes(id)||d.meals.some(x=>x.id===id))continue;
+    d.meals.push({id,cloud:true,saved:true,t:Date.parse(m.created_at),name:m.name,kcal:m.kcal,pro:m.pro});
+    added=true;
+   }
+   if(added)persist();
+   if(list.length<200)break;
+   offset+=list.length;
+  }
+  state('Synced at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+  if(added){render();if(document.querySelector('#win .chatPlus'))meal()}
+ }catch{state('Sync failed. Retry or reconnect.')}
+ finally{syncing=false}
+}
+setInterval(()=>{if(!document.hidden)syncMeals()},60000);
 const retired=new Set(["sample-1","m-20261212-1","m-20261213-1","m-20261213-2","m-20261213-3"]);
 function clearImports(){
  let changed=false;
