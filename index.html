@@ -38,13 +38,13 @@ article .line{margin-top:14px;font-size:13px;text-shadow:0 1px 4px black}
 .stats>div+div{border-left:1px solid var(--hair);padding-left:12px}
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,680px);padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:#191816fa;border-top:1px solid var(--hair)}
 nav button{flex:1;color:#aaa399;font-size:12px}nav svg{display:block;margin:0 auto 4px}.on{color:var(--sun)}
-nav .plus{flex:none;background:var(--sun);color:#201915;font-size:26px;border-radius:16px;width:48px;height:48px}
+nav .plus,.chatPlus{display:grid;place-items:center;text-decoration:none;box-sizing:border-box;flex:none;background:var(--sun);color:#201915;font-size:26px;border-radius:16px;width:48px;height:48px}
 .week{display:flex;justify-content:space-between;margin-top:16px;text-align:center}
 .week b{display:block;border-radius:12px;background:#ffffff09;padding:9px 0;width:clamp(27px,9vw,50px);margin-top:5px}
 .week .active{background:var(--sun);color:#191715}
 #win label{flex:1;min-width:0;font-size:13px;margin-top:10px}
 #win .btn{height:auto;min-height:44px;flex:auto}
-#win a{display:block;margin-top:18px}
+
 .inp{width:100%;height:42px;border-radius:12px;border:1px solid var(--hair);background:var(--surf2);padding:0 12px;margin-top:8px;outline:none}
 .inp:focus{border-color:var(--sun)}
 .two{display:flex;gap:8px}
@@ -54,7 +54,7 @@ nav .plus{flex:none;background:var(--sun);color:#201915;font-size:26px;border-ra
 #ov{position:fixed;inset:0;background:rgba(10,6,5,.72);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 #ov.hide{display:none}
 #win{width:100%;max-width:430px;background:var(--surf);border-radius:22px 22px 0 0;border:1px solid var(--hair);padding:20px 20px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
-#win h2{font-family:Fraunces,serif;margin:0 0 4px;font-size:22px}</style></head><body><div id="app"><header><strong>Noon</strong><small id="date"></small><button data-act="tune">Settings</button></header><div id="view"></div><nav><button data-act="nav" data-k="today" id="n1"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>Today</button><button data-act="nav" data-k="fuel" id="n2"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10A9 9 0 0 0 21 10ZM8 20H16M9 3V6M15 3V6"/></svg>Meals</button><button data-act="nav" data-k="prog" id="n3"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 21V13M12 21V4M20 21V9"/></svg>Progress</button><button class="plus" data-act="add" aria-label="Quick log">+</button></nav></div>
+#win h2{font-family:Fraunces,serif;margin:0 0 4px;font-size:22px}</style></head><body><div id="app"><header><strong>Noon</strong><small id="date"></small><button data-act="tune">Settings</button></header><div id="view"></div><nav><button data-act="nav" data-k="today" id="n1"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>Today</button><button data-act="nav" data-k="fuel" id="n2"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10A9 9 0 0 0 21 10ZM8 20H16M9 3V6M15 3V6"/></svg>Meals</button><button data-act="nav" data-k="prog" id="n3"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 21V13M12 21V4M20 21V9"/></svg>Progress</button><a class="plus" href="https://chatgpt.com/" target="_blank" rel="noopener" aria-label="Open ChatGPT">+</a></nav></div>
 <div id="ov" class="hide"><div id="win"></div></div>
 <script>
 (function(){
@@ -98,7 +98,7 @@ function nutrition(){
  const t=totals(today()),g=S.t;
  return `<section><div class="line"><h2>Nutrition</h2>${reward(day(today()).cf,t.kcal>=g.kcal*.95&&t.pro>=g.pro*.95,'f')}</div>
  ${['kcal','pro'].map(k=>`<div class="line row"><b>${k==='pro'?'Protein':'Calories'}</b><span>${fmt(t[k])} <small>/ ${fmt(g[k])} ${k==='pro'?'g':'kcal'}</small></span></div>${bar(t[k],g[k])}`).join('')}
- <div class="line row"><div><small>${fmt(Math.max(0,g.kcal-t.kcal))} kcal · ${fmt(Math.max(0,g.pro-t.pro))} g left</small></div>${btn('meal','+ Meal','','quick')}</div></section>`;
+ <div class="line row"><div><small>${fmt(Math.max(0,g.kcal-t.kcal))} kcal · ${fmt(Math.max(0,g.pro-t.pro))} g left</small></div>${btn('meal','Saved meals','','quick')}</div></section>`;
 }
 function vToday(){
  const d=day(today()),r=rank(),q=questCount()%4;
@@ -109,15 +109,16 @@ function vToday(){
  ${nutrition()}<div class="line">${btn('nav','View meals →','fuel')}${btn('weigh','Log weight')}</div>`;
 }
 function recent(){
- const meals=Object.keys(S.days).sort().reverse().flatMap(k=>S.days[k].meals.slice().reverse());
- return [...new Map(meals.map(m=>[[m.name,m.kcal,m.pro].join('|'),m])).values()].slice(0,4);
+ const meals=Object.keys(S.days).sort().reverse().flatMap(k=>S.days[k].meals.filter(m=>m.saved).reverse());
+ return [...new Map(meals.map(m=>[[m.name,m.kcal,m.pro].join('|'),m])).values()];
 }
 function repeats(){
  return recent().map((m,i)=>`<div class="line row"><div><b>${esc(m.name)}</b><br><small>${m.kcal} kcal · ${m.pro} g protein</small></div>${btn('repeat','+ Add',m.id,'quick')}</div>`).join('');
 }
 function meal(){
- openWin(`<h2>Log a meal</h2><input class="inp" id="mn" placeholder="Meal name" maxlength="80"><div class="two"><label>Calories<input class="inp" type="number" inputmode="numeric" id="mk"></label><label>Protein (g)<input class="inp" type="number" inputmode="decimal" id="mp"></label></div><div class="btns">${btn('addMeal','Save meal','','btn pri')}${btn('close','Cancel','','btn')}</div>
- ${recent().length?'<p class="lab">Repeat a meal</p>'+repeats():''}<a href="https://claude.ai/new" target="_blank" rel="noopener">Estimate in Claude ↗</a>`);
+ openWin('<div class="line"><h2>Saved meals</h2><a class="chatPlus" href="https://chatgpt.com/" aria-label="Open ChatGPT" target="_blank" rel="noopener">+</a></div>'+
+ (repeats()||'<p class="sub">No saved meals yet. Tap + to open ChatGPT.</p>')+
+ '<div class="btns">'+btn('close','Done','','btn')+'</div>');
 }
 function vFuel(){
  return nutrition()+'<section><h2>Today’s meals</h2>'+ (day(today()).meals.map(m=>`<div class="line row"><div>${esc(m.name)}<br><small>${m.kcal} kcal · ${m.pro} g protein</small></div><button data-act="delMeal" data-id="${esc(m.id)}">Remove</button></div>`).join('')||'<p class="sub">Your first meal will appear here.</p>')+'</section>'+(recent().length?'<section><h2>Log again</h2>'+repeats()+'</section>':'');
@@ -169,7 +170,6 @@ document.addEventListener("click",function(e){
   var el=e.target.closest("[data-act]");if(!el)return;
   var a=el.getAttribute("data-act"),k=el.getAttribute("data-k");
   switch(a){
-    case "add":openWin('<h2>Quick log</h2><div class="btns">'+btn('meal','Meal','','btn pri')+btn('weigh','Weight','','btn')+STR.map(x=>btn('reps',x.label,x.k,'btn')).join('')+btn('close','Close','','btn')+'</div>');break;
     case "quick":day(today())[k]+=10;persist();render();break;
     case "meal":meal();break;
     case "repeat":{
@@ -185,8 +185,6 @@ document.addEventListener("click",function(e){
     case"close":closeWin();break;
     case"rep":addRep(k,Number(el.getAttribute("data-n")));break;
     case"repCustom":{var v=parseFloat($("#repIn").value);if(Number.isFinite(v)&&v)addRep(k,v);break}
-    case"addMeal":{var n=$("#mn").value.trim(),kc=Number($("#mk").value),pr=Number($("#mp").value)||0;if(pr<0){$("#mp").focus();break}if(!(kc>0)){$("#mk").focus();break}
-      day(today()).meals.push({id:uid(),t:Date.now(),name:(n||"Meal").slice(0,80),kcal:R(kc),pro:R(pr)});persist();render();closeWin();break}
     case"delMeal":{var id=el.getAttribute("data-id"),dd=day(today());dd.meals=dd.meals.filter(function(m){return m.id!==id});(S.del=S.del||[]).push(id);persist();render();break}
     case"saveW":{var w=parseFloat($("#wIn").value);if(!(w>0))break;S.weights=S.weights.filter(function(x){return x.date!==today()});S.weights.push({date:today(),kg:toKg(w)});persist();render();closeWin();break}
     case"suggest":{var kg=latestKg(),nt=$("#sNote");if(!kg){nt.textContent="Log your weight first, then try again.";break}$("#s_kcal").value=R(kg*33+400);$("#s_pro").value=R(kg*2);nt.textContent="Suggested from "+fromKg(kg).toFixed(1)+" "+S.unit+". Press Save to keep it.";break}
@@ -199,7 +197,7 @@ document.addEventListener("click",function(e){
 });
 $("#ov").addEventListener("click",function(e){if(e.target.id==="ov")closeWin()});
 document.addEventListener("change",function(e){
-  if(e.target&&e.target.id==="restoreFile"){var rf=e.target.files&&e.target.files[0];if(rf){rf.text().then(function(t){var o=JSON.parse(t);if(!(o&&o.t&&o.days))throw 0;S=Object.assign(fresh(),o);S.t=Object.assign(fresh().t,S.t);persist();render();closeWin();notify(["Backup restored."])}).catch(function(){notify(["That file could not be read as a backup."])})}}
+  if(e.target&&e.target.id==="restoreFile"){var rf=e.target.files&&e.target.files[0];if(rf){rf.text().then(function(t){var o=JSON.parse(t);if(!(o&&o.t&&o.days))throw 0;S=Object.assign(fresh(),o);S.t=Object.assign(fresh().t,S.t);clearImports();persist();render();closeWin();notify(["Backup restored."])}).catch(function(){notify(["That file could not be read as a backup."])})}}
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeWin()});
 /* meals posted in chat live in meals.json: [{id,date,name,kcal,pro}] */
@@ -208,16 +206,32 @@ function syncMeals(){
     if(!Array.isArray(list))return;
     var del=S.del||[],added=false;
     list.forEach(function(m){
-      if(!m||!m.id||!m.date||del.indexOf(m.id)>-1)return;
+      if(!m||!m.id||retired.has(m.id)||!m.date||del.indexOf(m.id)>-1)return;
       var d=day(m.date);
       if(d.meals.some(function(x){return x.id===m.id}))return;
-      d.meals.push({id:String(m.id),t:Date.parse(m.date+"T12:00:00")||Date.now(),name:String(m.name||"Meal").slice(0,80),kcal:R(m.kcal),pro:R(m.pro)});
+      d.meals.push({saved:true,id:String(m.id),t:Date.parse(m.date+"T12:00:00")||Date.now(),name:String(m.name||"Meal").slice(0,80),kcal:R(m.kcal),pro:R(m.pro)});
       added=true;
     });
     if(added){persist();render()}
   }).catch(function(){});
 }
-load();render();syncMeals();
+const retired=new Set(["sample-1","m-20261212-1","m-20261213-1","m-20261213-2","m-20261213-3"]);
+function clearImports(){
+ let changed=false;
+ for(const d of Object.values(S.days)){
+   const kept=d.meals.filter(m=>!retired.has(m.id));
+   if(kept.length!==d.meals.length){d.meals=kept;changed=true}
+ }
+ if(changed)persist();
+}
+load();clearImports();render();syncMeals();
+if(window.caches)caches.open('noon-v1').then(async cache=>{
+ const url=new URL('meals.json',location.href);
+ for(const req of await cache.keys()){
+   const u=new URL(req.url);
+   if(u.origin===url.origin && u.pathname===url.pathname)await cache.delete(req);
+ }
+}).catch(()=>{});
 document.addEventListener("visibilitychange",function(){if(!document.hidden){render();syncMeals()}});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
