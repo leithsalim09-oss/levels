@@ -54,7 +54,7 @@ nav .plus,.chatPlus{display:grid;place-items:center;text-decoration:none;box-siz
 #ov{position:fixed;inset:0;background:rgba(10,6,5,.72);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 #ov.hide{display:none}
 #win{width:100%;max-width:430px;background:var(--surf);border-radius:22px 22px 0 0;border:1px solid var(--hair);padding:20px 20px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
-#win h2{font-family:Fraunces,serif;margin:0 0 4px;font-size:22px}</style></head><body><div id="app"><header><strong>Noon</strong><small id="date"></small><button data-act="tune">Settings</button></header><div id="view"></div><nav><button data-act="nav" data-k="today" id="n1"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>Today</button><button data-act="nav" data-k="fuel" id="n2"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10A9 9 0 0 0 21 10ZM8 20H16M9 3V6M15 3V6"/></svg>Meals</button><button data-act="nav" data-k="prog" id="n3"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 21V13M12 21V4M20 21V9"/></svg>Progress</button><a class="plus" href="https://chatgpt.com/" target="_blank" rel="noopener" aria-label="Open ChatGPT">+</a></nav></div>
+#win h2{font-family:Fraunces,serif;margin:0 0 4px;font-size:22px}</style></head><body><div id="app"><header><strong>Noon</strong><small id="date"></small><button data-act="tune">Settings</button></header><div id="view"></div><nav><button data-act="nav" data-k="today" id="n1"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>Today</button><button data-act="nav" data-k="fuel" id="n2"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10A9 9 0 0 0 21 10ZM8 20H16M9 3V6M15 3V6"/></svg>Meals</button><button data-act="nav" data-k="prog" id="n3"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 21V13M12 21V4M20 21V9"/></svg>Progress</button><a class="plus" href="chatgpt://" aria-label="Open ChatGPT">+</a></nav></div>
 <div id="ov" class="hide"><div id="win"></div></div>
 <script>
 (function(){
@@ -116,7 +116,7 @@ function repeats(){
  return recent().map((m,i)=>`<div class="line row"><div><b>${esc(m.name)}</b><br><small>${m.kcal} kcal · ${m.pro} g protein</small></div>${btn('repeat','+ Add',m.id,'quick')}</div>`).join('');
 }
 function meal(){
- openWin('<div class="line"><h2>Saved meals</h2><a class="chatPlus" href="https://chatgpt.com/" aria-label="Open ChatGPT" target="_blank" rel="noopener">+</a></div>'+
+ openWin('<div class="line"><h2>Saved meals</h2><a class="chatPlus" href="chatgpt://" aria-label="Open ChatGPT">+</a></div>'+
  (repeats()||'<p class="sub">No saved meals yet. Tap + to open ChatGPT.</p>')+
  '<div class="btns">'+btn('close','Done','','btn')+'</div>');
 }
@@ -166,7 +166,32 @@ function claim(kind){
   var sk=streak(),sb=Math.min(sk,10)*5;if(sb)lines.push("Streak bonus: "+sk+(sk===1?" day":" days"));
   S.xp+=gain+sb;persist();render();lines.push('+'+(gain+sb)+' XP · Level '+rank().lvl);notify(lines);
 }
-document.addEventListener("click",function(e){
+let chatTimer;
+function cancelChatFallback(){
+ clearTimeout(chatTimer);
+ document.getElementById('chatFallback')?.remove();
+}
+window.addEventListener('pagehide',cancelChatFallback);
+document.addEventListener('visibilitychange',cancelChatFallback);
+document.addEventListener('click',function(e){
+ if(e.target.closest("#chatFallback a"))return;
+ cancelChatFallback();
+ if(e.target.closest('a[href="chatgpt://"]')){
+   if(!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.maxTouchPoints<2){
+     e.preventDefault();
+     window.open('https://chatgpt.com/','_blank','noopener');
+     return;
+   }
+   chatTimer=setTimeout(()=>{
+     if(document.hidden)return;
+     const box=document.createElement('div');
+     box.id='chatFallback';
+     box.style.cssText='position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--surf2);padding:6px 14px;border-radius:16px;white-space:nowrap;z-index:100';
+     box.innerHTML='<a href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT on the web</a> <button aria-label="Dismiss">×</button>';
+     document.body.append(box);
+   },1800);
+   return;
+ }
   var el=e.target.closest("[data-act]");if(!el)return;
   var a=el.getAttribute("data-act"),k=el.getAttribute("data-k");
   switch(a){
