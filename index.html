@@ -22,10 +22,12 @@ header{height:70px}header strong{font:bold 28px Georgia;letter-spacing:-1px}head
 header small{margin-left:auto}
 small,.sub{color:#bcb6ac;font-size:13px;font-weight:400;line-height:1.55}
 section,article{border-radius:20px;padding:18px;background:var(--surf);margin-bottom:14px;border:1px solid var(--hair)}
-article{background:linear-gradient(90deg,#241913 0%,#281a14dd 32%,transparent 85%),linear-gradient(0deg,#281a14 1%,transparent 65%),url(banner.jpg) center/cover;min-height:180px;padding-top:25px}
+article{background:#281a14;overflow:hidden;padding-top:0}
+article::before{content:"";display:block;margin:0 -18px 12px;aspect-ratio:900/506;background:linear-gradient(transparent 78%,#281a14),url(banner.jpg) center/contain no-repeat}
+article h1{font-size:28px;margin:4px 0}
 h1,h2,p{margin:0}h1{font:700 36px/1.2 Georgia;letter-spacing:-1px;margin:7px 0}h2{font-size:19px;letter-spacing:-.5px}p{margin-top:8px;overflow-wrap:anywhere}
 .lab{font:bold 11px monospace;letter-spacing:1.3px;color:var(--sun);text-transform:uppercase}
-article .line{margin-top:32px;font-size:13px;text-shadow:0 1px 4px black}
+article .line{margin-top:14px;font-size:13px;text-shadow:0 1px 4px black}
 .track{height:6px;border-radius:9px;background:#ffffff1a;overflow:hidden;margin-top:9px}
 .track i{display:block;height:100%;background:var(--sun);border-radius:9px}
 .line>div{flex:1;min-width:0;overflow-wrap:anywhere}
